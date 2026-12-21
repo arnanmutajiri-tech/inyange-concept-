@@ -43,8 +43,10 @@ PRODUCTS.forEach((p, i) => {
 });
 const steps = $$('.copy .step');
 const STEPS = steps.length; // hero + products
-let stage = null;
-try { stage = createStage($('[data-canvas]'), { mobile }); } catch (e) { console.warn(e); }
+let stage = null, stageTried = false;
+// the 3D packs are built after the first screen has opened (or as soon as you scroll near them)
+const ensureStage = () => { if (stageTried) return; stageTried = true;
+  try { stage = createStage($('[data-canvas]'), { mobile }); stage.setProduct(Math.max(0, cur - 1), true); stage.setLevel(.14); } catch (e) { console.warn(e); } };
 const stageEl = $('.stage');
 function showStep(k, instant) {
   steps.forEach((s, i) => {
@@ -70,9 +72,11 @@ ScrollTrigger.create({
     stage && stage.setLevel(.14 + s.progress * .16);
     $('[data-hint]').style.opacity = s.progress > .03 ? 0 : 1;
   },
-  onToggle: (s) => stage && (s.isActive ? stage.start() : stage.stop())
 });
-if (stage && scrollY < innerHeight) stage.start();
+ScrollTrigger.create({ trigger: '[data-story]', start: 'top 300%', end: 'bottom top', onEnter: ensureStage, onEnterBack: ensureStage });
+ScrollTrigger.create({ trigger: '[data-story]', start: 'top bottom', end: 'bottom top', onToggle: (s) => { if (s.isActive) ensureStage(); stage && (s.isActive ? stage.start() : stage.stop()); } });
+{ const idle = window.requestIdleCallback || ((f) => setTimeout(f, 300)); const kick = () => setTimeout(() => idle(ensureStage, { timeout: 2500 }), 1500);
+  if (document.readyState === 'complete') kick(); else addEventListener('load', kick, { once: true }); }
 
 /* ---------- pour a glass ---------- */
 {
@@ -188,3 +192,29 @@ initKit({ lenis: () => lenis, topLabel: 'Inyange' });
 
 /* hills-to-milk film, scrubbed by scroll, flashes into the blue of the range */
 scrubFilm(document.querySelector('section[data-film]'), { src: 'media/hills-scrub.mp4', srcMobile: 'media/hills-scrub-m.mp4', flash: '#2b6cff', steps: [[0, .34], [.34, .66], [.66, .92]] });
+
+/* Cook with Inyange: recipe list from the official site (names, product, time, servings) */
+{
+  const R = [
+    ['Fluffy Butter Pancakes', 'Milk', 25, '4', 'Breakfast'], ['Creamy Scrambled Eggs', 'Butter', 10, '2', 'Breakfast'], ['Banana & Milk Porridge', 'Milk', 15, '2', 'Breakfast'],
+    ['Golden French Toast', 'Milk', 15, '2', 'Breakfast'], ['Tropical Yoghurt Parfait', 'Yoghurt', 10, '2', 'Breakfast'],
+    ['Creamy Isombe', 'Ghee', 90, '5–6', 'Meals'], ['Butter-Rich Ibitoki', 'Butter', 40, '4', 'Meals'], ['Vegetable Pilau with Ghee', 'Ghee', 45, '4', 'Meals'],
+    ['Buttery Mashed Potatoes', 'Butter', 30, '4', 'Meals'], ['Delicious Peanut Sauce', 'Butter', 40, '4', 'Meals'],
+    ['Soft Milk Mandazi', 'Milk', 65, '6', 'Snacks'], ['Homemade Banana Bread', 'Butter', 60, '8', 'Snacks'], ['Vanilla Butter Cupcakes', 'Butter', 35, '12', 'Snacks'],
+    ['Soft Butter Chapati', 'Butter', 45, '6', 'Snacks'], ['Mango Banana Smoothie', 'Yoghurt', 5, '2', 'Drinks'], ['Passion Fruit Cooler', 'Passion fruit juice', 5, '2', 'Drinks'],
+    ['Creamy Chocolate Milkshake', 'Chocolate milk', 5, '2', 'Drinks'], ['Lemon & Mint Refresher', 'Water', 10, '4', 'Drinks']
+  ];
+  const list = document.querySelector('[data-klist]'), tabs = [...document.querySelectorAll('[data-ktabs] button')];
+  const show = (k) => {
+    list.textContent = '';
+    R.filter((r) => k === 'all' || r[4] === k).forEach(([n, p, m, s, c]) => {
+      const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = n;
+      const sm = document.createElement('small'); sm.textContent = `${m} min · serves ${s} · ${c}`;
+      const i = document.createElement('i'); i.textContent = 'Inyange ' + p.toLowerCase();
+      li.append(b, sm, i); list.append(li);
+    });
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) gsap.from(list.children, { y: 24, autoAlpha: 0, stagger: .03, duration: .5, ease: 'power3.out' });
+  };
+  tabs.forEach((t) => t.addEventListener('click', () => { tabs.forEach((x) => x.setAttribute('aria-selected', x === t ? 'true' : 'false')); show(t.dataset.k); }));
+  show('all');
+}
