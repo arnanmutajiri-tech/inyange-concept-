@@ -160,11 +160,11 @@ if (!reduced && !mobile) {
 /* ---------- shelf ---------- */
 {
   const shelf = $('[data-shelf]');
-  // real pack photos where we have them; passion keeps its painted label
+  // real pack photos for every product on the shelf
   const PHOTO = { milk: 'Inyange whole milk, 1 litre carton', mango: 'Inyange Premium mango nectar, 1 litre carton', water: 'Inyange natural mineral water bottle', yoghurt: 'Inyange strawberry yoghurt cup' };
   const items = [...PRODUCTS];
   items.splice(1, 0, { id: 'lowfat', name: 'Low fat milk', size: '1 L', bg: '#3fae4a' });
-  PHOTO.lowfat = 'Inyange low fat milk, 1 litre carton';
+  PHOTO.lowfat = 'Inyange low fat milk, 1 litre carton'; PHOTO.passion = 'Inyange Premium passion fruit nectar, 1 litre carton';
   items.forEach((p) => {
     const a = document.createElement('article'); a.className = 'item'; a.style.background = p.bg;
     let cv;
