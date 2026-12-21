@@ -219,3 +219,31 @@ scrubFilm(document.querySelector('section[data-film]'), { src: 'media/hills-scru
   tabs.forEach((t) => t.addEventListener('click', () => { tabs.forEach((x) => x.setAttribute('aria-selected', x === t ? 'true' : 'false')); show(t.dataset.k); }));
   show('all');
 }
+
+/* One bird: the egret flies along the pipe as you scroll; each bend is a family of drinks */
+{
+  const sec = document.querySelector('.egret');
+  if (sec && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const flow = sec.querySelector('[data-eg-flow]'), bird = sec.querySelector('[data-eg-bird]'), flip = sec.querySelector('[data-eg-flip]');
+    const stops = [...sec.querySelectorAll('[data-eg-stop]')], intro = sec.querySelector('[data-eg-intro]');
+    const L = flow.getTotalLength();
+    flow.style.strokeDasharray = `${L} ${L}`;
+    const COL = ['#ff9f1c', '#fff4dc', '#ff7fa8', '#5fe0ff'], BG = ['#1f4fe0', '#2547c9', '#3a2fb8', '#0b67c9'];
+    let cur = -1;
+    const upd = (p) => {
+      const d = Math.min(1, Math.max(0, (p - .06) / .88)) * L;
+      flow.style.strokeDashoffset = L - d;
+      const a = flow.getPointAtLength(Math.max(0, d - 1)), b = flow.getPointAtLength(Math.min(L, d + 1));
+      const pt = flow.getPointAtLength(d), dx = b.x - a.x, dy = b.y - a.y;
+      const ang = Math.atan2(dy, Math.abs(dx) < .01 ? .01 : dx) * 180 / Math.PI;
+      bird.setAttribute('transform', `translate(${pt.x} ${pt.y - 26})`);
+      flip.setAttribute('transform', dx < 0 ? `scale(-1 1) rotate(${-(180 - ang) * .25})` : `rotate(${ang * .25})`);
+      intro.style.opacity = 1 - Math.min(1, Math.max(0, (p - .1) / .08));
+      const k = p < .14 ? -1 : Math.min(3, Math.floor((p - .14) / .215));
+      if (k !== cur) { cur = k; stops.forEach((s, i) => s.classList.toggle('on', i === k));
+        const i = Math.max(0, k); sec.style.setProperty('--eg-c', COL[i]); sec.style.backgroundColor = BG[i]; }
+    };
+    upd(0);
+    ScrollTrigger.create({ trigger: sec, start: 'top top', end: 'bottom bottom', scrub: .4, onUpdate: (s) => upd(s.progress) });
+  }
+}
