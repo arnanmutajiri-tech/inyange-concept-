@@ -1,0 +1,179 @@
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { PRODUCTS, paintLabel } from './products.js';
+
+const bgFrag = `
+precision highp float; varying vec2 vUv;
+uniform vec3 uBg, uLiq; uniform float uLevel, uTime, uAspect, uSplash;
+float hash(vec2 p){ return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453); }
+void main(){
+  vec2 uv = vUv; vec2 p = vec2(uv.x*uAspect, uv.y);
+  vec3 col = uBg * (1.08 - .25*length(uv-vec2(.62,.62)));
+  col += vec3(1.)*.08*smoothstep(.9,.0,length((uv-vec2(.7,.75))*vec2(uAspect*.6,1.)));
+  float t = uTime;
+  float w1 = uLevel + .022*sin(p.x*3.1 + t*1.3) + .012*sin(p.x*7.3 - t*2.1) + uSplash*.04*sin(p.x*11.+t*6.)*exp(-pow((uv.x-.68)*3.,2.));
+  float w2 = uLevel - .03 + .018*sin(p.x*2.3 - t*1.1 + 1.7) + .01*sin(p.x*9.1 + t*1.7);
+  vec3 liq = uLiq;
+  vec3 back = mix(uBg, liq, .55);
+  col = mix(col, back, smoothstep(w1+.003, w1-.003, uv.y));
+  col = mix(col, liq, smoothstep(w2+.003, w2-.003, uv.y));
+  col += vec3(1.)*.35*smoothstep(.008,.0,abs(uv.y-w2))*.6;
+  // bubbles in the liquid
+  for(int i=0;i<18;i++){
+    float fi=float(i);
+    float x = hash(vec2(fi,3.))*uAspect;
+    float y = fract(hash(vec2(fi,7.)) + t*(.03+.04*hash(vec2(fi,9.))))*w2;
+    float r = .004+.008*hash(vec2(fi,5.));
+    float d = length(p-vec2(x+.01*sin(t*2.+fi),y));
+    col = mix(col, vec3(1.), .5*smoothstep(r,r*.6,d)*step(uv.y,w2));
+  }
+  gl_FragColor = vec4(col,1.);
+}`;
+
+function labelTex(p, w, h, rep = 1) {
+  const t = new THREE.CanvasTexture(paintLabel(document.createElement('canvas'), p, { w, h }));
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  if (rep > 1) { t.wrapS = THREE.RepeatWrapping; t.repeat.x = rep; }
+  return t;
+}
+
+function makeCarton(p) {
+  const g = new THREE.Group();
+  const label = labelTex(p, 512, 1024);
+  const side = new THREE.MeshPhysicalMaterial({ color: p.label, roughness: .35, clearcoat: .6, clearcoatRoughness: .3 });
+  const face = new THREE.MeshPhysicalMaterial({ map: label, roughness: .35, clearcoat: .6, clearcoatRoughness: .3 });
+  const white = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .4, clearcoat: .5 });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1, 2, 1), [side, side, white, white, face, face]);
+  g.add(body);
+  // gable roof
+  const slope = new THREE.PlaneGeometry(1, .745);
+  [-1, 1].forEach((s) => {
+    const m = new THREE.Mesh(slope, white); m.position.set(0, 1 + .27, s * .25); m.rotation.x = -s * .738; m.material.side = THREE.DoubleSide; g.add(m);
+  });
+  const tri = new THREE.Shape(); tri.moveTo(-.5, 0); tri.lineTo(.5, 0); tri.lineTo(0, .55); tri.lineTo(-.5, 0);
+  [-1, 1].forEach((s) => { const m = new THREE.Mesh(new THREE.ShapeGeometry(tri), white); m.rotation.y = Math.PI / 2; m.position.set(s * .5, 1, 0); g.add(m); });
+  const fin = new THREE.Mesh(new THREE.BoxGeometry(1.02, .16, .05), white); fin.position.y = 1.6; g.add(fin);
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(.13, .13, .12, 32), new THREE.MeshPhysicalMaterial({ color: p.accent, roughness: .3 }));
+  cap.position.set(.2, 1.36, .22); cap.rotation.x = .74; g.add(cap);
+  g.position.y = -.25;
+  return g;
+}
+
+function makeBottle(p) {
+  const g = new THREE.Group();
+  const pts = [[0, -1.2], [.42, -1.2], [.46, -1.1], [.46, .3], [.42, .55], [.2, .95], [.17, 1.05], [.17, 1.2]].map(([x, y]) => new THREE.Vector2(x, y));
+  const glass = new THREE.Mesh(new THREE.LatheGeometry(pts, 64), new THREE.MeshPhysicalMaterial({ color: 0xe8fbff, roughness: .05, metalness: 0, clearcoat: 1, transparent: true, opacity: .32, envMapIntensity: 1.6, side: THREE.DoubleSide, depthWrite: false }));
+  g.add(glass);
+  const water = new THREE.Mesh(new THREE.CylinderGeometry(.41, .41, 1.7, 48), new THREE.MeshPhysicalMaterial({ color: 0x8fe0ff, roughness: .1, clearcoat: 1, transparent: true, opacity: .45, depthWrite: false }));
+  water.position.y = -.33; g.add(water);
+  const lab = new THREE.Mesh(new THREE.CylinderGeometry(.465, .465, .9, 64, 1, true), new THREE.MeshPhysicalMaterial({ map: labelTex(p, 400, 620, 3), roughness: .4, clearcoat: .4 }));
+  lab.position.y = -.35; g.add(lab);
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(.2, .2, .2, 32), new THREE.MeshPhysicalMaterial({ color: p.label, roughness: .3 }));
+  cap.position.y = 1.25; g.add(cap);
+  g.scale.setScalar(1.05);
+  return g;
+}
+
+function makeCup(p) {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(.75, .58, 1.2, 64, 1, true), new THREE.MeshPhysicalMaterial({ map: labelTex(p, 420, 560, 3), roughness: .35, clearcoat: .6, side: THREE.DoubleSide }));
+  g.add(body);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(.76, .04, 12, 64), new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .3 })); rim.rotation.x = Math.PI / 2; rim.position.y = .6; g.add(rim);
+  const lid = new THREE.Mesh(new THREE.CircleGeometry(.77, 64), new THREE.MeshPhysicalMaterial({ color: 0xe6e9f0, metalness: .9, roughness: .25 })); lid.rotation.x = -Math.PI / 2; lid.position.y = .62; g.add(lid);
+  const base = new THREE.Mesh(new THREE.CircleGeometry(.58, 48), new THREE.MeshPhysicalMaterial({ color: 0xffffff })); base.rotation.x = Math.PI / 2; base.position.y = -.6; g.add(base);
+  g.rotation.x = .25; g.scale.setScalar(1.15);
+  return g;
+}
+
+export function createStage(canvas, { mobile }) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1.5 : 2));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+  renderer.autoClear = false;
+
+  const bgScene = new THREE.Scene(), bgCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const bgU = { uBg: { value: new THREE.Color(PRODUCTS[0].bg) }, uLiq: { value: new THREE.Color(PRODUCTS[0].liquid) }, uLevel: { value: .16 }, uTime: { value: 0 }, uAspect: { value: 1 }, uSplash: { value: 0 } };
+  bgScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: bgU, vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position,1.); }', fragmentShader: bgFrag, depthWrite: false, toneMapped: false })));
+
+  const scene = new THREE.Scene();
+  const pm = new THREE.PMREMGenerator(renderer);
+  scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture;
+  const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(-3, 4, 5); scene.add(key);
+  const rim = new THREE.DirectionalLight(0xffffff, 1.2); rim.position.set(4, 2, -4); scene.add(rim);
+  const camera = new THREE.PerspectiveCamera(32, 1, .1, 50); camera.position.set(0, 0, 8.5);
+
+  const holder = new THREE.Group(); scene.add(holder);
+  const spinner = new THREE.Group(); holder.add(spinner);
+  const objs = PRODUCTS.map((p) => { const o = p.shape === 'carton' ? makeCarton(p) : p.shape === 'bottle' ? makeBottle(p) : makeCup(p); o.visible = false; spinner.add(o); return o; });
+  objs[0].visible = true;
+
+  // splash droplets
+  const N = 90, drops = new THREE.InstancedMesh(new THREE.SphereGeometry(.06, 10, 8), new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .1, clearcoat: 1 }), N);
+  const dState = Array.from({ length: N }, () => ({ p: new THREE.Vector3(), v: new THREE.Vector3(), life: 0, s: 1 }));
+  drops.count = N; holder.add(drops);
+  const m4 = new THREE.Object3D();
+  function splash(color) {
+    drops.material.color.set(color);
+    dState.forEach((d) => { d.p.set((Math.random() - .5) * .6, -1.1, (Math.random() - .5) * .6); d.v.set((Math.random() - .5) * 3.2, 2.5 + Math.random() * 3.5, (Math.random() - .5) * 2); d.life = 1; d.s = .5 + Math.random() * 1.2; });
+    gsap.fromTo(bgU.uSplash, { value: 1 }, { value: 0, duration: 1.6, ease: 'power2.out' });
+  }
+
+  let current = 0, busy = null;
+  function setProduct(i, instant) {
+    if (i === current) return;
+    const p = PRODUCTS[i], prev = current; current = i;
+    gsap.to(bgU.uBg.value, { r: new THREE.Color(p.bg).r, g: new THREE.Color(p.bg).g, b: new THREE.Color(p.bg).b, duration: instant ? 0 : .9 });
+    const lq = new THREE.Color(p.liquid);
+    gsap.to(bgU.uLiq.value, { r: lq.r, g: lq.g, b: lq.b, duration: instant ? 0 : .9 });
+    if (busy) busy.kill();
+    if (instant) { objs.forEach((o, k) => (o.visible = k === i)); return; }
+    busy = gsap.timeline()
+      .to(spinner.scale, { x: .001, y: .001, z: .001, duration: .35, ease: 'power2.in' }, 0)
+      .to(spinner.rotation, { y: spinner.rotation.y + Math.PI * 1.5, duration: .9, ease: 'power3.inOut' }, 0)
+      .add(() => { objs.forEach((o, k) => (o.visible = k === i)); splash(p.liquid); }, .35)
+      .to(spinner.scale, { x: 1, y: 1, z: 1, duration: .6, ease: 'back.out(2.2)' }, .35);
+  }
+
+  let drag = null, vel = 0, tiltX = 0, tiltY = 0, mx = 0, my = 0, level = .16;
+  canvas.addEventListener('pointerdown', (e) => { drag = { x: e.clientX }; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointermove', (e) => {
+    const r = canvas.getBoundingClientRect(); mx = (e.clientX - r.left) / r.width - .5; my = (e.clientY - r.top) / r.height - .5;
+    if (drag) { vel = (e.clientX - drag.x) * .012; spinner.rotation.y += vel; drag.x = e.clientX; }
+  });
+  addEventListener('pointerup', () => (drag = null));
+
+  function resize() {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+    bgU.uAspect.value = w / h;
+    const narrow = w < 820;
+    holder.position.set(narrow ? 0 : 1.55 * Math.min(1.4, w / h), narrow ? .9 : -.05, 0);
+    holder.scale.setScalar(narrow ? .78 : 1);
+    camera.position.z = narrow ? 10 : 8.5;
+  }
+  resize(); addEventListener('resize', resize);
+
+  let running = false, raf = 0, last = performance.now(), t = 0;
+  function frame(now) {
+    const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt;
+    bgU.uTime.value = t; bgU.uLevel.value += (level - bgU.uLevel.value) * .05;
+    if (!drag) { vel *= .94; spinner.rotation.y += vel + dt * .25; }
+    tiltX += (my * .25 - tiltX) * .05; tiltY += (mx * .35 - tiltY) * .05;
+    holder.rotation.x = tiltX; holder.rotation.z = -tiltY * .3;
+    holder.children[0].position.y = Math.sin(t * 1.3) * .08;
+    let alive = 0;
+    dState.forEach((d, k) => {
+      if (d.life > 0) { d.v.y -= 9 * dt; d.p.addScaledVector(d.v, dt); d.life -= dt * .8; alive++; }
+      m4.position.copy(d.p); m4.scale.setScalar(d.life > 0 ? d.s * Math.min(1, d.life * 2) : 0); m4.updateMatrix(); drops.setMatrixAt(k, m4.matrix);
+    });
+    drops.instanceMatrix.needsUpdate = true;
+    renderer.clear(); renderer.render(bgScene, bgCam); renderer.clearDepth(); renderer.render(scene, camera);
+    if (running) raf = requestAnimationFrame(frame);
+  }
+  return {
+    setProduct, setLevel(v) { level = v; },
+    start() { if (!running) { running = true; last = performance.now(); raf = requestAnimationFrame(frame); } },
+    stop() { running = false; cancelAnimationFrame(raf); },
+    render() { frame(performance.now()); }
+  };
+}
