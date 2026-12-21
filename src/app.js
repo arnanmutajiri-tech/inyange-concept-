@@ -1,3 +1,4 @@
+import { initKit } from './kit.js';
 import { PRODUCTS, paintLabel } from './products.js';
 import { createStage } from './stage.js';
 
@@ -181,3 +182,6 @@ if (!reduced && !mobile) {
 if (!reduced) {
   $$('.pour h2, .all h2, .cta .big').forEach((h) => gsap.from(h, { y: 60, autoAlpha: 0, duration: 1.1, ease: 'power3.out', scrollTrigger: { trigger: h, start: 'top 88%' } }));
 }
+
+/* peak kit: loader, curtain jumps, section wipes, cursor, magnetic, progress ring, F for full view */
+initKit({ lenis: () => lenis, topLabel: 'Inyange' });
