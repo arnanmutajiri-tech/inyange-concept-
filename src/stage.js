@@ -150,8 +150,8 @@ function makeCup(p) {
   return g;
 }
 
-export function createStage(canvas, { mobile }) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+export function createStage(canvas, { mobile, photoBg = false }) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: photoBg, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1.5 : 2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
   renderer.autoClear = false;
@@ -171,7 +171,8 @@ export function createStage(canvas, { mobile }) {
   const spinner = new THREE.Group(); holder.add(spinner);
   const objs = PRODUCTS.map((p) => { const o = p.shape === 'carton' ? makeBrik(p) : p.shape === 'bottle' ? makeBottle(p) : makeCup(p); o.visible = false; spinner.add(o); return o; });
   objs[0].visible = true;
-  const floaters = createFloaters(scene, PRODUCTS, { mobile });
+  // with photo backgrounds the fruit is already in the picture, so the 3D floaters stay off
+  const floaters = photoBg ? { show() {}, update() {}, root: new THREE.Object3D() } : createFloaters(scene, PRODUCTS, { mobile });
   floaters.show(PRODUCTS[0].id, true);
 
   // splash droplets
@@ -247,7 +248,7 @@ export function createStage(canvas, { mobile }) {
       m4.position.copy(d.p); m4.scale.setScalar(d.life > 0 ? d.s * Math.min(1, d.life * 2) : 0); m4.updateMatrix(); drops.setMatrixAt(k, m4.matrix);
     });
     drops.instanceMatrix.needsUpdate = true;
-    renderer.clear(); renderer.render(bgScene, bgCam); renderer.clearDepth(); renderer.render(scene, camera);
+    renderer.clear(); if (!photoBg) renderer.render(bgScene, bgCam); renderer.clearDepth(); renderer.render(scene, camera);
     if (running) raf = requestAnimationFrame(frame);
   }
   return {

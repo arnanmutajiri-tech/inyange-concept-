@@ -1,6 +1,7 @@
 import { initKit, scrubFilm, initFullView } from './kit.js';
 import { PRODUCTS, paintLabel } from './products.js';
 import { createStage } from './stage.js';
+import { createDepthView } from './depthview.js';
 initFullView();
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -46,8 +47,12 @@ const steps = $$('.copy .step');
 const STEPS = steps.length; // hero + products
 let stage = null, stageTried = false;
 // the 3D packs are built after the first screen has opened (or as soon as you scroll near them)
+// HD photo behind each drink, with the depth push-in (milk, mango, passion, water, yoghurt)
+const BGS = { milk: [.62, .55], mango: [.55, .5], passion: [.5, .5], water: [.55, .5], yoghurt: [.6, .55] };
+let bgView = null;
+try { bgView = createDepthView($('.stage'), { mobile, amount: 1.1, vignette: .3, layers: PRODUCTS.map((p) => ({ src: `img/hd/iny-${p.id}.webp`, srcM: `img/hd/iny-${p.id}-m.webp`, depth: `img/hd/iny-${p.id}-depth.png`, focus: BGS[p.id] || [.5, .5] })) }); } catch (e) { console.warn(e); }
 const ensureStage = () => { if (stageTried) return; stageTried = true;
-  try { stage = createStage($('[data-canvas]'), { mobile }); stage.setProduct(Math.max(0, cur - 1), true); stage.setLevel(.14); } catch (e) { console.warn(e); } };
+  try { stage = createStage($('[data-canvas]'), { mobile, photoBg: !!bgView }); stage.setProduct(Math.max(0, cur - 1), true); stage.setLevel(.14); } catch (e) { console.warn(e); } };
 const stageEl = $('.stage');
 function showStep(k, instant) {
   steps.forEach((s, i) => {
@@ -58,6 +63,7 @@ function showStep(k, instant) {
   });
   const pi = Math.max(0, k - 1);
   stage && stage.setProduct(pi, instant);
+  if (bgView) { if (instant) bgView.setImage(pi); else bgView.fadeTo(pi, 1100); bgView.preload(Math.min(PRODUCTS.length - 1, pi + 1)); }
   gsap.to(stageEl, { '--bg': PRODUCTS[pi].bg, duration: instant ? 0 : .9 });
   document.querySelector('meta[name="theme-color"]').setAttribute('content', PRODUCTS[pi].bg);
   $$('button', dots).forEach((b, i) => b.setAttribute('aria-current', i === k - 1 ? 'true' : 'false'));
@@ -71,6 +77,7 @@ ScrollTrigger.create({
     const kk = Math.min(STEPS - 1, Math.floor(s.progress * STEPS));
     if (kk !== cur) { cur = kk; showStep(kk); }
     stage && stage.setLevel(.14 + s.progress * .16);
+    bgView && bgView.setZoom(((s.progress * STEPS) % 1) * .7);
     $('[data-hint]').style.opacity = s.progress > .03 ? 0 : 1;
   },
 });
@@ -192,7 +199,7 @@ if (!reduced) {
 initKit({ lenis: () => lenis, topLabel: 'Inyange' });
 
 /* hills-to-milk film, scrubbed by scroll, flashes into the blue of the range */
-scrubFilm(document.querySelector('section[data-film]'), { src: 'media/hills-scrub.mp4', srcMobile: 'media/hills-scrub-m.mp4', flash: '#2b6cff', steps: [[0, .34], [.34, .66], [.66, .92]] });
+scrubFilm(document.querySelector('section[data-film]'), { src: 'media/hills-scrub.mp4', srcMobile: 'media/hills-scrub-m.mp4', flash: "#0d2a8a url('img/hd/iny-milk.webp') center / cover no-repeat", steps: [[0, .34], [.34, .66], [.66, .92]] });
 
 /* Cook with Inyange: recipe list from the official site (names, product, time, servings) */
 {
@@ -227,6 +234,9 @@ scrubFilm(document.querySelector('section[data-film]'), { src: 'media/hills-scru
     const flow = sec.querySelector('[data-eg-flow]'), bird = sec.querySelector('[data-eg-bird]'), flip = sec.querySelector('[data-eg-flip]');
     const stops = [...sec.querySelectorAll('[data-eg-stop]')], intro = sec.querySelector('[data-eg-intro]');
     const L = flow.getTotalLength();
+    // the matching HD splash fills the blue behind the pipe at each stop
+    let egView = null;
+    try { egView = createDepthView(sec.querySelector('.eg-stage'), { mobile, amount: 1, vignette: .2, layers: ['mango', 'milk', 'yoghurt', 'water'].map((id) => ({ src: `img/hd/iny-${id}.webp`, srcM: `img/hd/iny-${id}-m.webp`, depth: `img/hd/iny-${id}-depth.png` })) }); } catch (e) { console.warn(e); }
     flow.style.strokeDasharray = `${L} ${L}`;
     const COL = ['#ff9f1c', '#fff4dc', '#ff7fa8', '#5fe0ff'], BG = ['#1f4fe0', '#2547c9', '#3a2fb8', '#0b67c9'];
     let cur = -1;
@@ -241,7 +251,9 @@ scrubFilm(document.querySelector('section[data-film]'), { src: 'media/hills-scru
       intro.style.opacity = 1 - Math.min(1, Math.max(0, (p - .1) / .08));
       const k = p < .14 ? -1 : Math.min(3, Math.floor((p - .14) / .215));
       if (k !== cur) { cur = k; stops.forEach((s, i) => s.classList.toggle('on', i === k));
-        const i = Math.max(0, k); sec.style.setProperty('--eg-c', COL[i]); sec.style.backgroundColor = BG[i]; }
+        const i = Math.max(0, k); sec.style.setProperty('--eg-c', COL[i]); sec.style.backgroundColor = BG[i];
+        sec.classList.toggle('eg-photo', k >= 0); egView && egView.fadeTo(i, 900); }
+      egView && egView.setZoom(Math.max(0, ((p - .14) / .215) % 1) * .6);
     };
     upd(0);
     ScrollTrigger.create({ trigger: sec, start: 'top top', end: 'bottom bottom', scrub: .4, onUpdate: (s) => upd(s.progress) });
