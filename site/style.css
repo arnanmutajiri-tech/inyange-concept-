@@ -90,10 +90,14 @@ h2{font-size:clamp(2.6rem,6vw,5.4rem)}
 
 /* shelf */
 .all{padding:clamp(6rem,14vh,10rem) 0 4rem}
-.shelf{display:grid;grid-template-columns:repeat(5,1fr);gap:1rem;margin-top:3rem}
-@media (max-width:1000px){.shelf{grid-template-columns:repeat(2,1fr)}}
+.shelf{display:grid;grid-template-columns:repeat(6,1fr);gap:1rem;margin-top:3rem}
+@media (max-width:1200px){.shelf{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:700px){.shelf{grid-template-columns:repeat(2,1fr)}}
 .item{border-radius:24px;padding:1.2rem 1.2rem 1.4rem;color:#fff;position:relative;overflow:hidden;transform-style:preserve-3d;min-height:420px;display:flex;flex-direction:column;justify-content:flex-end}
 .item canvas{position:absolute;left:50%;top:1.2rem;width:48%;transform:translateX(-50%);transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+.item .pack{position:absolute;left:50%;top:1.4rem;width:auto;max-width:72%;height:62%;object-fit:contain;transform:translateX(-50%);filter:drop-shadow(0 18px 24px rgba(0,0,0,.28));transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+.item .pack.yoghurt{height:auto;width:78%;max-width:none;top:22%}
+.item:hover .pack{transform:translateX(-50%) translateY(-10px) rotate(-4deg)}
 .item:hover canvas{transform:translateX(-50%) translateY(-8px) rotate(-4deg)}
 .item h3{font-family:var(--serif);font-weight:400;font-size:1.5rem;line-height:1.05;position:relative}
 .item p{font-size:.8rem;opacity:.85;position:relative;margin-top:.3rem}

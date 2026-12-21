@@ -159,9 +159,16 @@ if (!reduced && !mobile) {
 /* ---------- shelf ---------- */
 {
   const shelf = $('[data-shelf]');
-  PRODUCTS.forEach((p) => {
+  // real pack photos where we have them; passion keeps its painted label
+  const PHOTO = { milk: 'Inyange whole milk, 1 litre carton', mango: 'Inyange Premium mango nectar, 1 litre carton', water: 'Inyange natural mineral water bottle', yoghurt: 'Inyange strawberry yoghurt cup' };
+  const items = [...PRODUCTS];
+  items.splice(1, 0, { id: 'lowfat', name: 'Low fat milk', size: '1 L', bg: '#3fae4a' });
+  PHOTO.lowfat = 'Inyange low fat milk, 1 litre carton';
+  items.forEach((p) => {
     const a = document.createElement('article'); a.className = 'item'; a.style.background = p.bg;
-    const cv = paintLabel(document.createElement('canvas'), p, { w: 256, h: 512 }); cv.setAttribute('aria-hidden', 'true');
+    let cv;
+    if (PHOTO[p.id]) { cv = new Image(); cv.src = `img/${p.id}.webp`; cv.alt = PHOTO[p.id]; cv.loading = 'lazy'; cv.decoding = 'async'; cv.className = 'pack ' + p.id; }
+    else { cv = paintLabel(document.createElement('canvas'), p, { w: 256, h: 512 }); cv.setAttribute('aria-hidden', 'true'); }
     const h = document.createElement('h3'); h.textContent = p.name; const s = document.createElement('p'); s.textContent = p.size;
     a.append(cv, h, s); shelf.append(a);
     if (fine && !reduced) {

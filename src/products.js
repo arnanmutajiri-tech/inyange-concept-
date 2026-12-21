@@ -5,9 +5,9 @@ export const PRODUCTS = [
     line: 'Sunshine you', it: 'can drink.', tags: ['Lunch box', 'Hot afternoons', 'Party'] },
   { id: 'passion', name: 'Passion fruit juice', short: 'Passion', shape: 'carton', size: '500 ml · 1 L', bg: '#6d2db3', liquid: '#ffcf3d', label: '#5a1f99', accent: '#ffcf3d',
     line: 'Sweet, sharp and', it: 'very Rwandan.', tags: ['With brochettes', 'Weekends', 'Visitors'] },
-  { id: 'water', name: 'Still water', short: 'Water', shape: 'bottle', size: '500 ml · 1.5 L', bg: '#0fa3c4', liquid: '#c9f3ff', label: '#0b7fa0', accent: '#ffffff',
+  { id: 'water', name: 'Mineral water', short: 'Water', shape: 'bottle', size: '500 ml · 1.5 L', bg: '#0fa3c4', liquid: '#c9f3ff', label: '#0b7fa0', accent: '#ffffff',
     line: 'Clean water,', it: 'nothing added.', tags: ['Gym', 'Long drives', 'Every day'] },
-  { id: 'yoghurt', name: 'Vanilla yoghurt', short: 'Yoghurt', shape: 'cup', size: '150 g · 500 g', bg: '#ef8aa5', liquid: '#fff4e3', label: '#d65a7f', accent: '#ffe08a',
+  { id: 'yoghurt', name: 'Strawberry yoghurt', short: 'Yoghurt', shape: 'cup', size: '150 g · 500 g', bg: '#ef8aa5', liquid: '#fff4e3', label: '#d65a7f', accent: '#ffe08a',
     line: 'Thick, smooth', it: 'and a little sweet.', tags: ['Breakfast', 'With fruit', 'Dessert'] }
 ];
 
