@@ -4,15 +4,16 @@ import { PRODUCTS, paintLabel } from './products.js';
 
 const bgFrag = `
 precision highp float; varying vec2 vUv;
-uniform vec3 uBg, uLiq; uniform float uLevel, uTime, uAspect, uSplash;
+uniform vec3 uBg, uLiq; uniform float uLevel, uTime, uAspect, uSplash, uFlood;
 float hash(vec2 p){ return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453); }
 void main(){
   vec2 uv = vUv; vec2 p = vec2(uv.x*uAspect, uv.y);
   vec3 col = uBg * (1.08 - .25*length(uv-vec2(.62,.62)));
   col += vec3(1.)*.08*smoothstep(.9,.0,length((uv-vec2(.7,.75))*vec2(uAspect*.6,1.)));
   float t = uTime;
-  float w1 = uLevel + .022*sin(p.x*3.1 + t*1.3) + .012*sin(p.x*7.3 - t*2.1) + uSplash*.04*sin(p.x*11.+t*6.)*exp(-pow((uv.x-.68)*3.,2.));
-  float w2 = uLevel - .03 + .018*sin(p.x*2.3 - t*1.1 + 1.7) + .01*sin(p.x*9.1 + t*1.7);
+  float L = mix(uLevel, 1.3, uFlood);
+  float w1 = L + .022*sin(p.x*3.1 + t*1.3) + .012*sin(p.x*7.3 - t*2.1) + uSplash*.04*sin(p.x*11.+t*6.)*exp(-pow((uv.x-.68)*3.,2.));
+  float w2 = L - .03 + .018*sin(p.x*2.3 - t*1.1 + 1.7) + .01*sin(p.x*9.1 + t*1.7);
   vec3 liq = uLiq;
   vec3 back = mix(uBg, liq, .55);
   col = mix(col, back, smoothstep(w1+.003, w1-.003, uv.y));
@@ -35,6 +36,33 @@ function labelTex(p, w, h, rep = 1) {
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   if (rep > 1) { t.wrapS = THREE.RepeatWrapping; t.repeat.x = rep; }
   return t;
+}
+
+const loader = new THREE.TextureLoader();
+function photoTex(name, offset = 0) {
+  const t = loader.load(`img/tex/${name}.webp`);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  if (offset) { t.wrapS = THREE.RepeatWrapping; t.offset.x = offset; }
+  return t;
+}
+// 1 litre carton built from the real pack photos (front + side)
+const BRIK = { milk: { side: 'milk-side', top: 0xf4f6fb, cap: 0xffffff, sideCol: 0x2b62c4 }, mango: { side: 'mango-side', top: 0xefe3cc, cap: 0xffffff, sideCol: 0xf0b25a }, passion: { side: null, top: 0xf3eefb, cap: 0x2346c9, sideCol: 0x8b5fd8 } };
+function makeBrik(p) {
+  const cfg = BRIK[p.id], g = new THREE.Group();
+  const coat = { roughness: .5, clearcoat: .35, clearcoatRoughness: .3, envMapIntensity: .55 };
+  const face = new THREE.MeshPhysicalMaterial({ map: photoTex(`${p.id}-front`), ...coat });
+  const side = new THREE.MeshPhysicalMaterial(cfg.side ? { map: photoTex(cfg.side), ...coat } : { color: cfg.sideCol, ...coat });
+  const top = new THREE.MeshPhysicalMaterial({ color: cfg.top, ...coat });
+  const H = 2.25, W = 1, D = .62;
+  const body = new THREE.Mesh(new THREE.BoxGeometry(W, H, D, 1, 1, 1), [side, side, top, top, face, face]);
+  g.add(body);
+  // folded top seam and cap
+  const seam = new THREE.Mesh(new THREE.BoxGeometry(W * .98, .035, D * .2), top); seam.position.set(0, H / 2 + .017, 0); g.add(seam);
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(.14, .15, .13, 32), new THREE.MeshPhysicalMaterial({ color: cfg.cap, roughness: .3, clearcoat: .8 }));
+  cap.position.set(.22, H / 2 + .065, .08); g.add(cap);
+  const ring = new THREE.Mesh(new THREE.CylinderGeometry(.17, .17, .025, 32), cap.material); ring.position.set(.22, H / 2 + .012, .08); g.add(ring);
+  g.position.y = -.1; g.scale.setScalar(1.02);
+  return g;
 }
 
 function makeCarton(p) {
@@ -66,7 +94,7 @@ function makeBottle(p) {
   g.add(glass);
   const water = new THREE.Mesh(new THREE.CylinderGeometry(.41, .41, 1.7, 48), new THREE.MeshPhysicalMaterial({ color: 0x8fe0ff, roughness: .1, clearcoat: 1, transparent: true, opacity: .45, depthWrite: false }));
   water.position.y = -.33; g.add(water);
-  const lab = new THREE.Mesh(new THREE.CylinderGeometry(.465, .465, .9, 64, 1, true), new THREE.MeshPhysicalMaterial({ map: labelTex(p, 400, 620, 3), roughness: .4, clearcoat: .4 }));
+  const lab = new THREE.Mesh(new THREE.CylinderGeometry(.465, .465, .9, 64, 1, true), new THREE.MeshPhysicalMaterial({ map: photoTex('water-label', .25), roughness: .45, clearcoat: .3, envMapIntensity: .6 }));
   lab.position.y = -.35; g.add(lab);
   const cap = new THREE.Mesh(new THREE.CylinderGeometry(.2, .2, .2, 32), new THREE.MeshPhysicalMaterial({ color: p.label, roughness: .3 }));
   cap.position.y = 1.25; g.add(cap);
@@ -76,10 +104,10 @@ function makeBottle(p) {
 
 function makeCup(p) {
   const g = new THREE.Group();
-  const body = new THREE.Mesh(new THREE.CylinderGeometry(.75, .58, 1.2, 64, 1, true), new THREE.MeshPhysicalMaterial({ map: labelTex(p, 420, 560, 3), roughness: .35, clearcoat: .6, side: THREE.DoubleSide }));
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(.75, .58, 1.2, 64, 1, true), new THREE.MeshPhysicalMaterial({ map: photoTex('yog-band', .25), roughness: .45, clearcoat: .35, envMapIntensity: .6, side: THREE.DoubleSide }));
   g.add(body);
   const rim = new THREE.Mesh(new THREE.TorusGeometry(.76, .04, 12, 64), new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .3 })); rim.rotation.x = Math.PI / 2; rim.position.y = .6; g.add(rim);
-  const lid = new THREE.Mesh(new THREE.CircleGeometry(.77, 64), new THREE.MeshPhysicalMaterial({ color: 0xe6e9f0, metalness: .9, roughness: .25 })); lid.rotation.x = -Math.PI / 2; lid.position.y = .62; g.add(lid);
+  const lid = new THREE.Mesh(new THREE.CircleGeometry(.77, 64), new THREE.MeshPhysicalMaterial({ map: photoTex('yog-lid'), roughness: .35, metalness: .15, clearcoat: .7 })); lid.rotation.x = -Math.PI / 2; lid.position.y = .62; g.add(lid);
   const base = new THREE.Mesh(new THREE.CircleGeometry(.58, 48), new THREE.MeshPhysicalMaterial({ color: 0xffffff })); base.rotation.x = Math.PI / 2; base.position.y = -.6; g.add(base);
   g.rotation.x = .25; g.scale.setScalar(1.15);
   return g;
@@ -92,7 +120,7 @@ export function createStage(canvas, { mobile }) {
   renderer.autoClear = false;
 
   const bgScene = new THREE.Scene(), bgCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-  const bgU = { uBg: { value: new THREE.Color(PRODUCTS[0].bg) }, uLiq: { value: new THREE.Color(PRODUCTS[0].liquid) }, uLevel: { value: .16 }, uTime: { value: 0 }, uAspect: { value: 1 }, uSplash: { value: 0 } };
+  const bgU = { uBg: { value: new THREE.Color(PRODUCTS[0].bg) }, uLiq: { value: new THREE.Color(PRODUCTS[0].liquid) }, uLevel: { value: .16 }, uFlood: { value: 0 }, uTime: { value: 0 }, uAspect: { value: 1 }, uSplash: { value: 0 } };
   bgScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: bgU, vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position,1.); }', fragmentShader: bgFrag, depthWrite: false, toneMapped: false })));
 
   const scene = new THREE.Scene();
@@ -104,7 +132,7 @@ export function createStage(canvas, { mobile }) {
 
   const holder = new THREE.Group(); scene.add(holder);
   const spinner = new THREE.Group(); holder.add(spinner);
-  const objs = PRODUCTS.map((p) => { const o = p.shape === 'carton' ? makeCarton(p) : p.shape === 'bottle' ? makeBottle(p) : makeCup(p); o.visible = false; spinner.add(o); return o; });
+  const objs = PRODUCTS.map((p) => { const o = p.shape === 'carton' ? makeBrik(p) : p.shape === 'bottle' ? makeBottle(p) : makeCup(p); o.visible = false; spinner.add(o); return o; });
   objs[0].visible = true;
 
   // splash droplets
@@ -122,9 +150,17 @@ export function createStage(canvas, { mobile }) {
   function setProduct(i, instant) {
     if (i === current) return;
     const p = PRODUCTS[i], prev = current; current = i;
-    gsap.to(bgU.uBg.value, { r: new THREE.Color(p.bg).r, g: new THREE.Color(p.bg).g, b: new THREE.Color(p.bg).b, duration: instant ? 0 : .9 });
-    const lq = new THREE.Color(p.liquid);
-    gsap.to(bgU.uLiq.value, { r: lq.r, g: lq.g, b: lq.b, duration: instant ? 0 : .9 });
+    const bc = new THREE.Color(p.bg), lq = new THREE.Color(p.liquid);
+    gsap.killTweensOf([bgU.uBg.value, bgU.uLiq.value, bgU.uFlood]);
+    if (instant) { bgU.uBg.value.copy(bc); bgU.uLiq.value.copy(lq); bgU.uFlood.value = 0; }
+    else {
+      // the next drink floods the screen, the colours swap under it, then it drains
+      gsap.timeline()
+        .to(bgU.uLiq.value, { r: lq.r, g: lq.g, b: lq.b, duration: .25 }, 0)
+        .to(bgU.uFlood, { value: 1, duration: .6, ease: 'power2.in' }, 0)
+        .add(() => bgU.uBg.value.copy(bc), .6)
+        .to(bgU.uFlood, { value: 0, duration: 1.1, ease: 'power3.out' }, .8);
+    }
     if (busy) busy.kill();
     if (instant) { objs.forEach((o, k) => (o.visible = k === i)); return; }
     busy = gsap.timeline()
