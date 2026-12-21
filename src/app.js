@@ -1,6 +1,7 @@
-import { initKit, scrubFilm } from './kit.js';
+import { initKit, scrubFilm, initFullView } from './kit.js';
 import { PRODUCTS, paintLabel } from './products.js';
 import { createStage } from './stage.js';
+initFullView();
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
