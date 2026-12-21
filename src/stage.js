@@ -126,18 +126,16 @@ function makeCarton(p) {
   return g;
 }
 
+// Inyange water: shape and print both traced from Arnan's product photo
+const BOTTLE = [[0.0,-1.2],[0.1135,-1.2],[0.251,-1.1667],[0.3134,-1.1333],[0.3404,-1.1],[0.3588,-1.0667],[0.3713,-1.0333],[0.3796,-1.0],[0.3851,-0.9667],[0.3863,-0.9333],[0.3827,-0.9],[0.3782,-0.8667],[0.3879,-0.8333],[0.3869,-0.8],[0.3799,-0.7667],[0.3687,-0.7333],[0.3599,-0.7],[0.3519,-0.6667],[0.347,-0.6333],[0.3415,-0.6],[0.3371,-0.5667],[0.336,-0.5333],[0.3332,-0.5],[0.3333,-0.4667],[0.334,-0.4333],[0.3361,-0.4],[0.3381,-0.3667],[0.342,-0.3333],[0.3453,-0.3],[0.3499,-0.2667],[0.3557,-0.2333],[0.362,-0.2],[0.3696,-0.1667],[0.3769,-0.1333],[0.3861,-0.1],[0.3826,-0.0667],[0.381,-0.0333],[0.3807,0.0],[0.3804,0.0333],[0.382,0.0667],[0.3793,0.1],[0.3795,0.1333],[0.3807,0.1667],[0.3793,0.2],[0.3787,0.2333],[0.3791,0.2667],[0.38,0.3],[0.3801,0.3333],[0.3808,0.3667],[0.3798,0.4],[0.3876,0.4333],[0.3929,0.4667],[0.3913,0.5],[0.389,0.5333],[0.3843,0.5667],[0.3763,0.6],[0.3626,0.6333],[0.357,0.6667],[0.3479,0.7],[0.3319,0.7333],[0.3153,0.7667],[0.2937,0.8],[0.2712,0.8333],[0.2447,0.8667],[0.2155,0.9],[0.1835,0.9333],[0.1464,0.9667],[0.1341,1.0],[0.1546,1.0333],[0.1511,1.0667],[0.1563,1.1],[0.1563,1.1333],[0.156,1.1667],[0.155,1.1987],[0.0,1.1987]];
 function makeBottle(p) {
   const g = new THREE.Group();
-  const pts = [[0, -1.2], [.42, -1.2], [.46, -1.1], [.46, .3], [.42, .55], [.2, .95], [.17, 1.05], [.17, 1.2]].map(([x, y]) => new THREE.Vector2(x, y));
-  const glass = new THREE.Mesh(new THREE.LatheGeometry(pts, 64), new THREE.MeshPhysicalMaterial({ color: 0xe8fbff, roughness: .05, metalness: 0, clearcoat: 1, transparent: true, opacity: .32, envMapIntensity: 1.6, side: THREE.DoubleSide, depthWrite: false }));
-  g.add(glass);
-  const water = new THREE.Mesh(new THREE.CylinderGeometry(.41, .41, 1.7, 48), new THREE.MeshPhysicalMaterial({ color: 0x8fe0ff, roughness: .1, clearcoat: 1, transparent: true, opacity: .45, depthWrite: false }));
-  water.position.y = -.33; g.add(water);
-  const lab = new THREE.Mesh(new THREE.CylinderGeometry(.465, .465, .9, 64, 1, true), new THREE.MeshPhysicalMaterial({ map: photoTex('water-label', .25), roughness: .45, clearcoat: .3, envMapIntensity: .6 }));
-  lab.position.y = -.35; g.add(lab);
-  const cap = new THREE.Mesh(new THREE.CylinderGeometry(.2, .2, .2, 32), new THREE.MeshPhysicalMaterial({ color: p.label, roughness: .3 }));
-  cap.position.y = 1.25; g.add(cap);
-  g.scale.setScalar(1.05);
+  const geo = new THREE.LatheGeometry(BOTTLE.map(([x, y]) => new THREE.Vector2(x, y)), 96, Math.PI);
+  const pos = geo.attributes.position, uv = geo.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setY(i, (pos.getY(i) + 1.2) / 2.4);
+  const tex = photoTex('water-wrap'); tex.anisotropy = 8;
+  g.add(new THREE.Mesh(geo, new THREE.MeshPhysicalMaterial({ map: tex, roughness: .1, clearcoat: 1, clearcoatRoughness: .05, envMapIntensity: .55, sheen: .3 })));
+  g.scale.setScalar(1.08);
   return g;
 }
 
