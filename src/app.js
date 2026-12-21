@@ -1,4 +1,4 @@
-import { initKit } from './kit.js';
+import { initKit, scrubFilm } from './kit.js';
 import { PRODUCTS, paintLabel } from './products.js';
 import { createStage } from './stage.js';
 
@@ -185,3 +185,6 @@ if (!reduced) {
 
 /* peak kit: loader, curtain jumps, section wipes, cursor, magnetic, progress ring, F for full view */
 initKit({ lenis: () => lenis, topLabel: 'Inyange' });
+
+/* hills-to-milk film, scrubbed by scroll, flashes into the blue of the range */
+scrubFilm(document.querySelector('section[data-film]'), { src: 'media/hills-scrub.mp4', srcMobile: 'media/hills-scrub-m.mp4', flash: '#2b6cff', steps: [[0, .34], [.34, .66], [.66, .92]] });
