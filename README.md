@@ -6,3 +6,5 @@ A concept website for Inyange by Arnan Mutajiri. Scroll through the range as a 3
 - `src/` holds the Three.js source. `npm install` then `npm run build`.
 
 Not affiliated with Inyange Industries. Product names belong to their owner.
+
+Live: https://inyange-concept.vercel.app (deployed from the `site` folder on Vercel)
