@@ -1,16 +1,55 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { PRODUCTS, paintLabel } from './products.js';
+import { createFloaters } from './floaters.js';
 
 const bgFrag = `
 precision highp float; varying vec2 vUv;
-uniform vec3 uBg, uLiq; uniform float uLevel, uTime, uAspect, uSplash, uFlood;
+uniform vec3 uBg, uLiq; uniform float uLevel, uTime, uAspect, uSplash, uFlood, uModeA, uModeB, uMix;
 float hash(vec2 p){ return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453); }
+float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
+  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y); }
+float fbm(vec2 p){ float v=0., a=.5; for(int i=0;i<5;i++){ v+=a*vn(p); p*=2.03; a*=.5; } return v; }
+// one mood per drink: 0 milk cream silk, 1 mango sun rays, 2 passion bokeh, 3 water caustics, 4 yoghurt marble
+vec3 mood(float m, vec3 col, vec2 uv, vec2 p, float t){
+  if (m < .5) {
+    vec2 q = p*1.6 + vec2(fbm(p*1.3+t*.05), fbm(p*1.3-t*.04+4.))*1.8;
+    float n = fbm(q + t*.03);
+    float silk = smoothstep(.45,.75,n);
+    col = mix(col, vec3(1.,.99,.96), silk*.7);
+    col += vec3(1.)*.12*smoothstep(.02,.0,abs(n-.6));
+  } else if (m < 1.5) {
+    vec2 c = uv - vec2(.7,.62); c.x *= uAspect;
+    float a = atan(c.y,c.x), r = length(c);
+    float rays = smoothstep(.3,1.,sin(a*13. + t*.15 + sin(a*3.)*.6));
+    col += vec3(1.,.86,.35)*rays*.22*smoothstep(1.3,.1,r);
+    col += vec3(1.,.95,.6)*.35*smoothstep(.45,.0,r);
+  } else if (m < 2.5) {
+    for(int i=0;i<14;i++){ float fi=float(i);
+      vec2 c = vec2(hash(vec2(fi,1.))*uAspect, fract(hash(vec2(fi,2.)) + t*.012*(1.+hash(vec2(fi,4.)))));
+      float r = .04+.09*hash(vec2(fi,3.));
+      float d = length(p-c);
+      col += vec3(1.,.8,.3)*.16*smoothstep(r,r*.7,d)*(.5+.5*sin(t+fi)); }
+    col = mix(col, col*vec3(.75,.6,1.), .25*smoothstep(.3,1.,length(uv-.5)));
+  } else if (m < 3.5) {
+    vec2 q = p*3.; float c = 0.;
+    for(int i=0;i<3;i++){ q += vec2(sin(q.y*1.7+t*.6), cos(q.x*1.5-t*.5))*.45; c += .5/(1.+20.*abs(sin(q.x)+cos(q.y))); }
+    col += vec3(.85,1.,1.)*c*.28;
+    col += vec3(1.)*.06*sin(uv.y*40.+t)*smoothstep(.3,.9,uv.y);
+  } else {
+    float n = fbm(p*1.4 + t*.03);
+    float band = sin(p.x*3.5 + p.y*1.5 + n*7.);
+    col = mix(col, vec3(1.,.95,.9), .45*smoothstep(.55,.95,band));
+    col = mix(col, vec3(.86,.2,.36), .25*smoothstep(-.6,-.95,band));
+  }
+  return col;
+}
 void main(){
   vec2 uv = vUv; vec2 p = vec2(uv.x*uAspect, uv.y);
   vec3 col = uBg * (1.08 - .25*length(uv-vec2(.62,.62)));
   col += vec3(1.)*.08*smoothstep(.9,.0,length((uv-vec2(.7,.75))*vec2(uAspect*.6,1.)));
   float t = uTime;
+  col = mix(mood(uModeA, col, uv, p, t), mood(uModeB, col, uv, p, t), uMix);
   float L = mix(uLevel, 1.3, uFlood);
   float w1 = L + .022*sin(p.x*3.1 + t*1.3) + .012*sin(p.x*7.3 - t*2.1) + uSplash*.04*sin(p.x*11.+t*6.)*exp(-pow((uv.x-.68)*3.,2.));
   float w2 = L - .03 + .018*sin(p.x*2.3 - t*1.1 + 1.7) + .01*sin(p.x*9.1 + t*1.7);
@@ -120,7 +159,7 @@ export function createStage(canvas, { mobile }) {
   renderer.autoClear = false;
 
   const bgScene = new THREE.Scene(), bgCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-  const bgU = { uBg: { value: new THREE.Color(PRODUCTS[0].bg) }, uLiq: { value: new THREE.Color(PRODUCTS[0].liquid) }, uLevel: { value: .16 }, uFlood: { value: 0 }, uTime: { value: 0 }, uAspect: { value: 1 }, uSplash: { value: 0 } };
+  const bgU = { uBg: { value: new THREE.Color(PRODUCTS[0].bg) }, uLiq: { value: new THREE.Color(PRODUCTS[0].liquid) }, uLevel: { value: .16 }, uFlood: { value: 0 }, uTime: { value: 0 }, uAspect: { value: 1 }, uSplash: { value: 0 }, uModeA: { value: 0 }, uModeB: { value: 0 }, uMix: { value: 0 } };
   bgScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: bgU, vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position,1.); }', fragmentShader: bgFrag, depthWrite: false, toneMapped: false })));
 
   const scene = new THREE.Scene();
@@ -134,6 +173,8 @@ export function createStage(canvas, { mobile }) {
   const spinner = new THREE.Group(); holder.add(spinner);
   const objs = PRODUCTS.map((p) => { const o = p.shape === 'carton' ? makeBrik(p) : p.shape === 'bottle' ? makeBottle(p) : makeCup(p); o.visible = false; spinner.add(o); return o; });
   objs[0].visible = true;
+  const floaters = createFloaters(scene, PRODUCTS, { mobile });
+  floaters.show(PRODUCTS[0].id, true);
 
   // splash droplets
   const N = 90, drops = new THREE.InstancedMesh(new THREE.SphereGeometry(.06, 10, 8), new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .1, clearcoat: 1 }), N);
@@ -151,14 +192,17 @@ export function createStage(canvas, { mobile }) {
     if (i === current) return;
     const p = PRODUCTS[i], prev = current; current = i;
     const bc = new THREE.Color(p.bg), lq = new THREE.Color(p.liquid);
-    gsap.killTweensOf([bgU.uBg.value, bgU.uLiq.value, bgU.uFlood]);
-    if (instant) { bgU.uBg.value.copy(bc); bgU.uLiq.value.copy(lq); bgU.uFlood.value = 0; }
+    gsap.killTweensOf([bgU.uBg.value, bgU.uLiq.value, bgU.uFlood, bgU.uMix]);
+    floaters.show(p.id, instant);
+    bgU.uModeA.value = bgU.uMix.value > .5 ? bgU.uModeB.value : bgU.uModeA.value; bgU.uModeB.value = i; bgU.uMix.value = 0;
+    if (instant) { bgU.uBg.value.copy(bc); bgU.uLiq.value.copy(lq); bgU.uFlood.value = 0; bgU.uMix.value = 1; }
     else {
       // the next drink floods the screen, the colours swap under it, then it drains
       gsap.timeline()
         .to(bgU.uLiq.value, { r: lq.r, g: lq.g, b: lq.b, duration: .25 }, 0)
         .to(bgU.uFlood, { value: 1, duration: .6, ease: 'power2.in' }, 0)
         .add(() => bgU.uBg.value.copy(bc), .6)
+        .to(bgU.uMix, { value: 1, duration: .5, ease: 'none' }, .45)
         .to(bgU.uFlood, { value: 0, duration: 1.1, ease: 'power3.out' }, .8);
     }
     if (busy) busy.kill();
@@ -186,6 +230,7 @@ export function createStage(canvas, { mobile }) {
     holder.position.set(narrow ? 0 : 1.55 * Math.min(1.4, w / h), narrow ? .9 : -.05, 0);
     holder.scale.setScalar(narrow ? .78 : 1);
     camera.position.z = narrow ? 10 : 8.5;
+    floaters.root.position.copy(holder.position); floaters.root.scale.setScalar(narrow ? .7 : 1);
   }
   resize(); addEventListener('resize', resize);
 
@@ -197,6 +242,7 @@ export function createStage(canvas, { mobile }) {
     tiltX += (my * .25 - tiltX) * .05; tiltY += (mx * .35 - tiltY) * .05;
     holder.rotation.x = tiltX; holder.rotation.z = -tiltY * .3;
     holder.children[0].position.y = Math.sin(t * 1.3) * .08;
+    floaters.update(t, dt, mx, my);
     let alive = 0;
     dState.forEach((d, k) => {
       if (d.life > 0) { d.v.y -= 9 * dt; d.p.addScaledVector(d.v, dt); d.life -= dt * .8; alive++; }
