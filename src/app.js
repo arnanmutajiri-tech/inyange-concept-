@@ -196,7 +196,7 @@ if (!reduced) {
 }
 
 /* peak kit: loader, curtain jumps, section wipes, cursor, magnetic, progress ring, F for full view */
-initKit({ lenis: () => lenis, topLabel: 'Inyange' });
+initKit({ lenis: () => lenis, topLabel: 'Inyange', menuExtra: [['#range', 'Six families'], ['#contact', 'Contact']] });
 
 /* hills-to-milk film, scrubbed by scroll, flashes into the blue of the range */
 scrubFilm(document.querySelector('section[data-film]'), { src: 'media/hills-scrub.mp4', srcMobile: 'media/hills-scrub-m.mp4', flash: "#0d2a8a url('img/hd/iny-milk.webp') center / cover no-repeat", steps: [[0, .34], [.34, .66], [.66, .92]] });

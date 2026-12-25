@@ -4,7 +4,7 @@
      picture is downloaded again and an unchanged one never is.
    - Films, comics and other big files: saved once the visitor has opened them. */
 var NAME = 'arnan';
-var VERSION = 'fe76e4e4c3';
+var VERSION = '7afdef8393';
 var CLEAN = true;
 var OLD = ['ag-core-', 'ag-comics-', 'f1-core-', 'f1-video-'];
 // path: [fingerprint, group]  c = pages, code, fonts  p = pictures  d = documents  x = big files
@@ -15,6 +15,10 @@ var FILES = {
 "fonts/inter-800.woff2": ["a7d0a50f15","c"],
 "fonts/serif-italic.woff2": ["ed8b291611","c"],
 "fonts/serif.woff2": ["fdf61e20fd","c"],
+"img/app/apple-touch-icon.png": ["3cb24160b1","p"],
+"img/app/icon-192.png": ["e0743592c6","p"],
+"img/app/icon-512.png": ["fbcafbdd38","p"],
+"img/app/icon-maskable-512.png": ["1fb99e20a5","p"],
 "img/hd/iny-mango-depth.png": ["32bee55920","p"],
 "img/hd/iny-mango-m.webp": ["831cd6875a","p"],
 "img/hd/iny-mango.webp": ["6844a68e80","p"],
@@ -45,14 +49,15 @@ var FILES = {
 "img/tex/yog-lid.webp": ["f5bcf9cf44","p"],
 "img/water.webp": ["268e5e705b","p"],
 "img/yoghurt.webp": ["d5e3dd7223","p"],
-"index.html": ["e958e4ac4f","c"],
-"js/app.js": ["82b1003342","c"],
+"index.html": ["e3d8433241","c"],
+"js/app.js": ["06b7d28005","c"],
 "js/pwa.js": ["55fb175224","c"],
+"manifest.webmanifest": ["e7bf1a673e","c"],
 "media/hills-end.jpg": ["4d99ed156f","p"],
 "media/hills-scrub-m.mp4": ["0ca31b767f","x"],
 "media/hills-scrub.mp4": ["eac6cf710a","x"],
 "media/hills-start.jpg": ["f81e764d57","p"],
-"style.css": ["2965b60dc6","c"],
+"style.css": ["ee0c131c21","c"],
 "vendor/ScrollTrigger.min.js": ["b5bb360661","c"],
 "vendor/gsap.min.js": ["3d1bea374a","c"],
 "vendor/lenis.min.js": ["68d061916e","c"]
