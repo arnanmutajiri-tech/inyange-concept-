@@ -4,7 +4,7 @@
      picture is downloaded again and an unchanged one never is.
    - Films, comics and other big files: saved once the visitor has opened them. */
 var NAME = 'arnan';
-var VERSION = '13bb0d5140';
+var VERSION = '7d9cd67931';
 var CLEAN = true;
 var OLD = ['ag-core-', 'ag-comics-', 'f1-core-', 'f1-video-'];
 // path: [fingerprint, group]  c = pages, code, fonts  p = pictures  d = documents  x = big files
@@ -21,18 +21,23 @@ var FILES = {
 "img/app/icon-maskable-512.png": ["1fb99e20a5","p"],
 "img/hd/iny-mango-depth.png": ["32bee55920","p"],
 "img/hd/iny-mango-m.webp": ["831cd6875a","p"],
+"img/hd/iny-mango-t.webp": ["bfc065531f","p"],
 "img/hd/iny-mango.webp": ["6844a68e80","p"],
 "img/hd/iny-milk-depth.png": ["5c041551dd","p"],
 "img/hd/iny-milk-m.webp": ["29244c7b0b","p"],
+"img/hd/iny-milk-t.webp": ["0e9a3ce8d4","p"],
 "img/hd/iny-milk.webp": ["d461716e00","p"],
 "img/hd/iny-passion-depth.png": ["0f4c1fe1f1","p"],
 "img/hd/iny-passion-m.webp": ["5241745ebb","p"],
+"img/hd/iny-passion-t.webp": ["845f7dd08b","p"],
 "img/hd/iny-passion.webp": ["0ac44af5bd","p"],
 "img/hd/iny-water-depth.png": ["8191fce694","p"],
 "img/hd/iny-water-m.webp": ["95013f6605","p"],
+"img/hd/iny-water-t.webp": ["08fa0882dd","p"],
 "img/hd/iny-water.webp": ["bae46f2d5e","p"],
 "img/hd/iny-yoghurt-depth.png": ["24382d37af","p"],
 "img/hd/iny-yoghurt-m.webp": ["591c20c1ce","p"],
+"img/hd/iny-yoghurt-t.webp": ["0926f2a678","p"],
 "img/hd/iny-yoghurt.webp": ["4ca8b3afe1","p"],
 "img/lowfat.webp": ["55a6f2db42","p"],
 "img/mango.webp": ["6b8f3c267d","p"],
@@ -49,14 +54,15 @@ var FILES = {
 "img/tex/yog-lid.webp": ["f5bcf9cf44","p"],
 "img/water.webp": ["268e5e705b","p"],
 "img/yoghurt.webp": ["d5e3dd7223","p"],
-"index.html": ["e4f56aa4d8","c"],
-"js/app.js": ["ca9827617f","c"],
-"js/pwa.js": ["55fb175224","c"],
-"js/tv.css": ["2d794c6505","c"],
-"js/tv.js": ["f8b40b9941","c"],
+"index.html": ["12ae4acdfc","c"],
+"js/app.js": ["1ea73dfdae","c"],
+"js/pwa.js": ["432d408596","c"],
+"js/tv.css": ["30c627b0e7","c"],
+"js/tv.js": ["9a441328f5","c"],
 "manifest.webmanifest": ["e7bf1a673e","c"],
 "media/hills-end.jpg": ["4d99ed156f","p"],
 "media/hills-scrub-m.mp4": ["0ca31b767f","x"],
+"media/hills-scrub-t.mp4": ["65ac15af7b","x"],
 "media/hills-scrub.mp4": ["eac6cf710a","x"],
 "media/hills-start.jpg": ["f81e764d57","p"],
 "style.css": ["ee0c131c21","c"],
@@ -113,10 +119,12 @@ function saveAll(list) {
 }
 function group(g) { return Object.keys(FILES).filter(function (p) { return FILES[p][1] === g; }); }
 
-// Phone and computer versions of one picture or film: name-m, name-s and name.
+// Phone, TV and computer versions of one picture or film: name-m or name-s, name-t and name. small: true, false or 'tv'.
 function forScreen(list, small) {
   return list.filter(function (p) {
-    var m = /^(.*?)(-m)?(\.\w+)$/.exec(p);
+    var m = /^(.*?)(-m|-t)?(\.\w+)$/.exec(p);
+    if (m[2] === '-t' && (FILES[m[1] + m[3]] || FILES[m[1] + '-m' + m[3]])) return small === 'tv';
+    if (small === 'tv' && FILES[m[1] + '-t' + m[3]]) return false;
     if (m[2]) return small || !FILES[m[1] + m[3]];
     return !small || !(FILES[m[1] + '-m' + m[3]] || FILES[m[1] + '-s' + m[3]]);
   });
@@ -196,8 +204,8 @@ function fresh(req, p, page) {
 // A picture that was never saved: another size of it, or an empty one instead of a broken icon.
 function standIn(p, req) {
   if (req.destination !== 'image') return Response.error();
-  var m = /^(.*?)(-m|-s|-hd)?(\.\w+)$/.exec(p || ''), tries = [];
-  if (m) ['', '-hd', '-m', '-s'].forEach(function (s) { var q = m[1] + s + m[3]; if (q !== p && FILES[q]) tries.push(q); });
+  var m = /^(.*?)(-m|-s|-t|-hd)?(\.\w+)$/.exec(p || ''), tries = [];
+  if (m) ['', '-hd', '-t', '-m', '-s'].forEach(function (s) { var q = m[1] + s + m[3]; if (q !== p && FILES[q]) tries.push(q); });
   return tries.reduce(function (w, q) { return w.then(function (hit) { return hit || saved(q); }); }, Promise.resolve())
     .then(function (hit) {
       return hit || new Response('<svg xmlns="http://www.w3.org/2000/svg" width="16" height="9"/>', { headers: { 'Content-Type': 'image/svg+xml' } });

@@ -152,7 +152,7 @@ function makeCup(p) {
 
 export function createStage(canvas, { mobile, photoBg = false }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: photoBg, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1.5 : 2));
+  const sharp = () => renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1.5 : 2)); sharp(); addEventListener('tvslow', sharp);
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
   renderer.autoClear = false;
 
